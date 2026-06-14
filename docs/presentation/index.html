@@ -1,0 +1,2304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reelvana · Movies Recommendation System — Group 13</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* ============================================================
+   DESIGN TOKENS
+   ============================================================ */
+:root{
+  --bg:           #070b18;
+  --bg-2:         #0c1226;
+  --ink:          #ffffff;
+  --text:         rgba(255,255,255,0.94);
+  --text-dim:     rgba(255,255,255,0.66);
+  --text-mute:    rgba(255,255,255,0.42);
+  --hairline:     rgba(255,255,255,0.12);
+  --card:         rgba(255,255,255,0.04);
+  --card-2:       rgba(255,255,255,0.06);
+  --card-bd:      rgba(255,255,255,0.09);
+
+  --mint:         #00d4a3;
+  --mint-soft:    rgba(0,212,163,0.16);
+  --indigo:       #6366f1;
+  --indigo-soft:  rgba(99,102,241,0.18);
+  --pink:         #ec4899;
+  --amber:        #f59e0b;
+  --rose:         #f43f5e;
+  --sky:          #38bdf8;
+
+  --r-sm: 8px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-xl: 32px;
+
+  --pad-slide-x: clamp(48px, 6vw, 110px);
+  --pad-slide-y: clamp(64px, 7vh, 110px);
+
+  --shadow-card: 0 1px 0 rgba(255,255,255,0.04) inset, 0 18px 48px -22px rgba(0,0,0,0.55);
+}
+
+/* ============================================================
+   RESET
+   ============================================================ */
+*,*::before,*::after{ box-sizing:border-box; }
+html,body{ margin:0; padding:0; height:100%; }
+body{
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-feature-settings: "cv11","ss01","ss03";
+  color: var(--text);
+  background: var(--bg);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.005em;
+}
+button{ font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+img{ display: block; max-width: 100%; }
+a{ color: var(--mint); text-decoration: none; }
+a:hover{ text-decoration: underline; }
+
+/* Background ambient gradients — never moves */
+body::before{
+  content:"";
+  position:fixed; inset:0;
+  background:
+    radial-gradient(1100px 700px at 18% 12%, rgba(99,102,241,0.25), transparent 60%),
+    radial-gradient(900px 700px at 88% 92%, rgba(0,212,163,0.18), transparent 65%),
+    radial-gradient(800px 600px at 95% 8%,  rgba(236,72,153,0.10), transparent 60%),
+    linear-gradient(180deg, #070b18 0%, #0a0f1e 100%);
+  z-index: -2;
+}
+body::after{
+  content:"";
+  position:fixed; inset:0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size: 80px 80px;
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 30%, transparent 75%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* ============================================================
+   BRAND BAR (top)
+   ============================================================ */
+.brand-bar{
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px clamp(20px, 3vw, 40px);
+  font-size: 13px;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.brand-bar .logo{
+  display:flex; align-items:center; gap:10px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600; letter-spacing: -0.02em;
+  color: var(--text);
+  font-size: 15px;
+}
+.brand-bar .logo-mark{
+  width: 22px; height: 22px;
+  display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--mint), var(--indigo));
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.15), 0 6px 16px -4px rgba(0,212,163,0.45);
+}
+.brand-bar .logo-mark svg{ width:13px; height:13px; }
+.brand-meta{ display:flex; gap:12px; align-items:center; font-variant-numeric: tabular-nums; }
+.brand-meta .dot{ width:3px; height:3px; border-radius:50%; background: var(--text-mute); }
+.brand-meta .pill{
+  padding: 4px 10px; border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: rgba(255,255,255,0.03);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* ============================================================
+   STAGE & SLIDES
+   ============================================================ */
+.stage{
+  position: fixed; inset: 0;
+  display: grid; place-items: center;
+}
+.slide{
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: var(--pad-slide-y) var(--pad-slide-x);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px) scale(0.992);
+  transition: opacity 320ms ease, transform 420ms cubic-bezier(.2,.7,.2,1), visibility 0s linear 320ms;
+  overflow: hidden;
+}
+.slide.active{
+  opacity: 1; visibility: visible;
+  transform: translateY(0) scale(1);
+  transition: opacity 280ms ease, transform 420ms cubic-bezier(.2,.7,.2,1);
+}
+.slide-inner{
+  width: 100%; max-width: 1480px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  gap: clamp(18px, 2.4vh, 32px);
+}
+
+/* Typography */
+.eyebrow{
+  display:inline-flex; align-items:center; gap:10px;
+  font-size: 12px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--mint);
+}
+.eyebrow::before{
+  content: ""; width: 22px; height: 1px; background: currentColor;
+}
+.title{
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-weight: 700; font-size: clamp(34px, 4vw, 56px);
+  line-height: 1.05; letter-spacing: -0.025em;
+  margin: 0;
+  color: var(--text);
+}
+.title .accent{ color: var(--mint); }
+.subtitle{
+  font-size: clamp(15px, 1.15vw, 19px);
+  line-height: 1.55;
+  color: var(--text-dim);
+  max-width: 780px;
+  margin: 0;
+}
+.lede{
+  font-size: clamp(17px, 1.3vw, 22px);
+  line-height: 1.55;
+  color: var(--text);
+  max-width: 920px;
+}
+
+/* Author tag (bottom right) — preserve PPT author attribution */
+.author{
+  position: absolute;
+  right: var(--pad-slide-x); bottom: 38px;
+  display:flex; align-items:center; gap:8px;
+  font-size: 11px; letter-spacing: 0.08em;
+  color: var(--text-mute);
+  font-variant-numeric: tabular-nums;
+}
+.author::before{
+  content:""; width:6px; height:6px; border-radius:50%;
+  background: var(--mint); box-shadow: 0 0 8px var(--mint);
+}
+
+/* ============================================================
+   CARDS / COMPONENTS
+   ============================================================ */
+.card{
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-lg);
+  padding: clamp(20px, 2vw, 32px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-card);
+}
+.card-tinted{
+  background: linear-gradient(180deg, rgba(99,102,241,0.10), rgba(99,102,241,0.02));
+  border-color: rgba(99,102,241,0.22);
+}
+.card-tinted-mint{
+  background: linear-gradient(180deg, rgba(0,212,163,0.10), rgba(0,212,163,0.02));
+  border-color: rgba(0,212,163,0.22);
+}
+.card-tinted-amber{
+  background: linear-gradient(180deg, rgba(245,158,11,0.10), rgba(245,158,11,0.02));
+  border-color: rgba(245,158,11,0.22);
+}
+.card-tinted-rose{
+  background: linear-gradient(180deg, rgba(244,63,94,0.10), rgba(244,63,94,0.02));
+  border-color: rgba(244,63,94,0.22);
+}
+
+.card h3{
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: clamp(18px, 1.4vw, 22px);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0 0 10px;
+}
+.card p{ margin: 0; color: var(--text-dim); font-size: 14.5px; line-height: 1.6; }
+.card .kicker{
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--mint); font-weight: 600; margin-bottom: 8px;
+}
+.card .kicker.indigo{ color: var(--indigo); }
+.card .kicker.amber{ color: var(--amber); }
+.card .kicker.rose{ color: var(--rose); }
+
+.row-2{ display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.row-3{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.row-4{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.row-2-uneven{ display: grid; grid-template-columns: 1.35fr 1fr; gap: 32px; align-items: center; }
+.row-uneven-rev{ display: grid; grid-template-columns: 1fr 1.35fr; gap: 32px; align-items: center; }
+
+/* Stat / number cards */
+.stat{
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 22px 24px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+}
+.stat .stat-label{ font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-mute); }
+.stat .stat-value{
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600; font-size: clamp(28px, 2.6vw, 40px);
+  letter-spacing: -0.02em;
+  color: var(--text);
+  line-height: 1;
+}
+.stat .stat-unit{ color: var(--text-mute); font-weight: 400; margin-left: 4px; font-size: 0.55em; }
+.stat .stat-sub{ font-size: 12.5px; color: var(--text-dim); margin-top: 4px; }
+.stat.mint .stat-value{ color: var(--mint); }
+.stat.indigo .stat-value{ color: var(--indigo); }
+.stat.amber .stat-value{ color: var(--amber); }
+.stat.rose .stat-value{ color: var(--rose); }
+
+/* Mono formula block */
+.formula{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: clamp(14px, 1.05vw, 17px);
+  padding: 18px 22px;
+  background: rgba(99,102,241,0.10);
+  border: 1px solid rgba(99,102,241,0.25);
+  border-radius: var(--r-md);
+  color: var(--text);
+  line-height: 1.65;
+}
+.formula .var{ color: var(--mint); }
+.formula .num{ color: var(--amber); }
+.formula .comment{ color: var(--text-mute); }
+
+/* Tables */
+.table{
+  width: 100%;
+  border-collapse: separate; border-spacing: 0;
+  font-size: 14.5px;
+}
+.table th, .table td{
+  padding: 12px 18px; text-align: left;
+  border-bottom: 1px solid var(--hairline);
+}
+.table thead th{
+  font-weight: 600; font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--text-mute);
+  background: rgba(255,255,255,0.02);
+  border-top: 1px solid var(--hairline);
+}
+.table thead th:first-child{ border-top-left-radius: var(--r-sm); }
+.table thead th:last-child{ border-top-right-radius: var(--r-sm); }
+.table tbody tr:hover td{ background: rgba(255,255,255,0.02); }
+.table td.num{ font-family: 'JetBrains Mono', monospace; color: var(--text); font-variant-numeric: tabular-nums; }
+.table tr.highlight td{
+  background: rgba(0,212,163,0.10);
+  color: var(--text);
+}
+.table tr.highlight td:first-child{ border-left: 2px solid var(--mint); padding-left: 16px; }
+
+/* Bullets */
+.bullets{ margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.bullets li{
+  position: relative;
+  padding-left: 28px;
+  font-size: 15.5px; line-height: 1.6;
+  color: var(--text);
+}
+.bullets li::before{
+  content: ""; position: absolute; left: 0; top: 11px;
+  width: 14px; height: 1px; background: var(--mint);
+}
+.bullets li strong{ color: var(--text); }
+.bullets li .dim{ color: var(--text-dim); }
+
+/* Numbered steps */
+.steps{ display: flex; flex-direction: column; gap: 16px; counter-reset: step; }
+.step{
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 18px; align-items: start;
+  padding: 18px 22px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+}
+.step .step-num{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px; font-weight: 600;
+  width: 44px; height: 44px;
+  display: grid; place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(0,212,163,0.18), rgba(99,102,241,0.18));
+  color: var(--mint);
+  border: 1px solid rgba(0,212,163,0.30);
+}
+.step h4{ margin: 4px 0 6px; font-size: 16px; font-weight: 600; }
+.step p{ margin: 0; color: var(--text-dim); font-size: 14px; line-height: 1.55; }
+
+/* Chip */
+.chips{ display: flex; gap: 8px; flex-wrap: wrap; }
+.chip{
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--hairline);
+  font-size: 12.5px;
+  color: var(--text-dim);
+}
+.chip-mint{ background: var(--mint-soft); border-color: rgba(0,212,163,0.30); color: var(--mint); }
+.chip-indigo{ background: var(--indigo-soft); border-color: rgba(99,102,241,0.30); color: #a5a8ff; }
+
+/* Callout */
+.callout{
+  padding: 16px 20px;
+  background: rgba(245,158,11,0.08);
+  border-left: 3px solid var(--amber);
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--text);
+}
+.callout-mint{ background: rgba(0,212,163,0.08); border-left-color: var(--mint); }
+.callout-indigo{ background: rgba(99,102,241,0.08); border-left-color: var(--indigo); }
+
+/* Chart frame */
+.chart-frame{
+  background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01));
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-lg);
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+  display: grid; place-items: center;
+}
+.chart-frame img{
+  width: 100%; height: auto;
+  border-radius: 12px;
+  background: #fff;
+}
+
+/* ============================================================
+   SLIDE-SPECIFIC LAYOUTS
+   ============================================================ */
+
+/* COVER (slides 1, 30, 34) */
+.cover{ align-items: flex-start; justify-content: center; }
+.cover .super-eye{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--text-mute);
+  letter-spacing: 0.18em;
+  margin-bottom: 24px;
+}
+.cover h1{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(52px, 7.5vw, 110px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  margin: 0 0 20px;
+  background: linear-gradient(135deg, #fff 0%, #c4b5fd 50%, #6ee7d2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cover h1 .em{
+  display: inline-block;
+  background: linear-gradient(135deg, var(--mint), var(--indigo));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.cover .tag-line{
+  font-size: clamp(16px, 1.3vw, 22px);
+  color: var(--text-dim);
+  max-width: 720px;
+  margin: 12px 0 40px;
+  line-height: 1.55;
+}
+.team-grid{
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 14px 36px;
+  margin-top: 28px;
+}
+.team-member{
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 4px;
+}
+.team-member .avatar{
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--indigo), var(--mint));
+  display: grid; place-items: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  color: #07101a;
+}
+.team-member .name{ font-size: 15px; font-weight: 500; }
+.team-member .sid{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px; color: var(--text-mute); display: block;
+}
+
+/* SECTION DIVIDER (slides 3, 7, 9, 19, 29, 32) */
+.divider{ position: relative; }
+.divider .part-num{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(180px, 28vw, 380px);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.06em;
+  position: absolute;
+  top: 50%; left: var(--pad-slide-x);
+  transform: translateY(-50%);
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(255,255,255,0.12);
+  pointer-events: none;
+  user-select: none;
+}
+.divider .divider-content{
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; gap: 18px;
+  padding-left: clamp(60px, 8vw, 140px);
+}
+.divider .part-label{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px; letter-spacing: 0.2em;
+  color: var(--mint);
+  text-transform: uppercase;
+}
+.divider .part-title{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(48px, 6vw, 88px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0;
+}
+.divider .part-title .sub{
+  display:block;
+  font-size: 0.4em;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin-top: 12px;
+  letter-spacing: -0.01em;
+}
+.divider .deco-squares{
+  position: absolute; right: -40px; top: 60px;
+  width: 360px; height: 360px;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* TOC (slide 2) */
+.toc-grid{
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 18px;
+  margin-top: 28px;
+}
+.toc-card{
+  display: flex; flex-direction: column;
+  padding: 28px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-lg);
+  position: relative;
+  overflow: hidden;
+  transition: transform 200ms ease, border-color 200ms ease;
+}
+.toc-card::before{
+  content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: var(--mint);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 300ms ease;
+}
+.toc-card:hover{ transform: translateY(-2px); border-color: rgba(0,212,163,0.4); }
+.toc-card:hover::before{ transform: scaleX(1); }
+.toc-num{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--mint);
+  letter-spacing: 0.1em;
+  margin-bottom: 16px;
+}
+.toc-title{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 24px; font-weight: 600;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+.toc-card p{ font-size: 13.5px; color: var(--text-dim); margin: 8px 0 0; line-height: 1.5; }
+
+/* THANKS / hero-statement (slides 30, 34) */
+.statement{
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start;
+  gap: 40px;
+}
+.statement .big-line{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: clamp(40px, 5.5vw, 86px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  max-width: 1300px;
+}
+.statement .big-line .em{
+  background: linear-gradient(135deg, var(--mint), var(--indigo));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* PIPELINE / FLOW (slides 22, 25) */
+.pipeline{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.pipeline-node{
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+  font-size: 14px;
+  display: flex; flex-direction: column; gap: 6px;
+  position: relative;
+}
+.pipeline-node .label{ font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mint); font-weight: 600; }
+.pipeline-node .body{ color: var(--text); }
+.pipeline-node .body small{ display:block; color: var(--text-mute); margin-top: 4px; font-size: 12px; }
+.pipeline-node + .pipeline-node::before{
+  content: ""; position: absolute;
+  left: -16px; top: 50%; width: 16px; height: 2px;
+  background: linear-gradient(90deg, var(--mint), transparent);
+}
+
+/* Flow-3rows for Slide 21 */
+.flow-row{
+  display: grid; grid-template-columns: 1.4fr 80px 1fr;
+  gap: 18px; align-items: stretch;
+  margin-bottom: 14px;
+}
+.flow-row .src{
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+}
+.flow-row .src ul{ margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.flow-row .src li{ font-size: 14px; color: var(--text); position: relative; padding-left: 16px; }
+.flow-row .src li::before{ content: "•"; position: absolute; left: 0; color: var(--mint); }
+.flow-row .arrow{
+  display: flex; align-items: center; justify-content: center;
+}
+.flow-row .arrow svg{ width: 100%; height: 2px; }
+.flow-row .dst{
+  padding: 18px 22px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--r-md);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 17px;
+  text-align: center;
+}
+.flow-row .dst.mint{
+  background: linear-gradient(135deg, rgba(0,212,163,0.20), rgba(0,212,163,0.05));
+  border: 1px solid rgba(0,212,163,0.35);
+  color: #6ee7d2;
+}
+.flow-row .dst.indigo{
+  background: linear-gradient(135deg, rgba(99,102,241,0.20), rgba(99,102,241,0.05));
+  border: 1px solid rgba(99,102,241,0.35);
+  color: #a5a8ff;
+}
+.flow-row .dst.amber{
+  background: linear-gradient(135deg, rgba(245,158,11,0.20), rgba(245,158,11,0.05));
+  border: 1px solid rgba(245,158,11,0.35);
+  color: #fde68a;
+}
+
+/* Hybrid fusion diagram (slide 25) */
+.fusion{
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 28px;
+  align-items: center;
+  margin-top: 20px;
+}
+.fusion-stack{ display: flex; flex-direction: column; gap: 14px; }
+.fusion-block{
+  padding: 16px 20px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+}
+.fusion-block .kicker{ font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--mint); font-weight: 600; margin-bottom: 6px; }
+.fusion-block h4{ font-size: 16px; font-weight: 600; margin: 0; }
+.fusion-block p{ font-size: 13px; color: var(--text-dim); margin: 4px 0 0; line-height: 1.45; }
+.fusion-hub{
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  padding: 28px;
+  background:
+    radial-gradient(circle at center, rgba(0,212,163,0.22), rgba(99,102,241,0.10) 60%, transparent 80%);
+  border: 1px solid rgba(0,212,163,0.30);
+  border-radius: var(--r-xl);
+  text-align: center;
+  position: relative;
+}
+.fusion-hub::before, .fusion-hub::after{
+  content: "";
+  position: absolute;
+  width: 28px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--mint));
+}
+.fusion-hub::before{ left: -28px; top: 30%; }
+.fusion-hub::after{ left: -28px; top: 70%; background: linear-gradient(90deg, transparent, var(--indigo)); }
+.fusion-hub .hub-label{ font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.15em; color: var(--mint); text-transform: uppercase; }
+.fusion-hub h3{ font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; margin: 0; }
+.fusion-output{
+  padding: 28px;
+  background: linear-gradient(135deg, rgba(0,212,163,0.18), rgba(99,102,241,0.18));
+  border: 1px solid rgba(255,255,255,0.18);
+  border-radius: var(--r-xl);
+  text-align: center;
+}
+.fusion-output h3{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px; font-weight: 700; margin: 0;
+  letter-spacing: -0.01em;
+}
+.fusion-arrow{
+  font-size: 28px; color: var(--mint); text-align: center; line-height: 1;
+}
+
+/* Code-log block (slide 26) */
+.code-log{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+  background: #03060d;
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+  padding: 18px 22px;
+  overflow: hidden;
+  white-space: pre;
+  color: rgba(255,255,255,0.78);
+  max-height: 58vh;
+}
+.code-log .opt{
+  display: inline-block;
+  background: rgba(0,212,163,0.15);
+  border-left: 2px solid var(--mint);
+  padding: 1px 8px;
+  margin-left: -10px;
+  color: var(--mint);
+  font-weight: 600;
+  width: calc(100% + 20px);
+}
+.code-log .alpha{ color: var(--indigo); }
+.code-log .beta{ color: var(--amber); }
+.code-log .gamma{ color: var(--rose); }
+.code-log .hit{ color: var(--text-dim); }
+
+/* Reference list */
+.refs{
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 14px;
+  counter-reset: ref;
+}
+.refs li{
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 18px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-dim);
+  counter-increment: ref;
+}
+.refs li::before{
+  content: counter(ref, decimal-leading-zero);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--mint);
+  align-self: start;
+  padding-top: 2px;
+}
+.refs li a{ color: var(--mint); word-break: break-all; }
+
+/* ============================================================
+   HUD (bottom bar)
+   ============================================================ */
+.hud{
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px clamp(20px, 3vw, 40px);
+  font-size: 12px;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.hud > * { pointer-events: auto; }
+.hud-left{
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.page-current{ color: var(--text); font-weight: 600; font-size: 14px; }
+.page-sep{ color: var(--text-mute); }
+.page-total{ color: var(--text-mute); }
+.progress{
+  position: absolute; left: 50%; transform: translateX(-50%);
+  width: clamp(180px, 24vw, 380px);
+  height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill{
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--indigo), var(--mint));
+  transition: width 320ms cubic-bezier(.2,.7,.2,1);
+  border-radius: 999px;
+}
+.hud-right{
+  display: flex; align-items: center; gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+.timer{ color: var(--text-dim); margin-right: 6px; }
+.hud-btn{
+  width: 30px; height: 30px;
+  display: grid; place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: rgba(255,255,255,0.03);
+  color: var(--text-dim);
+  font-size: 14px;
+  transition: all 150ms ease;
+}
+.hud-btn:hover{ background: rgba(255,255,255,0.08); color: var(--text); border-color: rgba(255,255,255,0.20); }
+.hud-btn svg{ width: 14px; height: 14px; }
+
+/* ============================================================
+   GRID OVERVIEW (Esc)
+   ============================================================ */
+.overview{
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(7,11,24,0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  overflow-y: auto;
+  padding: 60px clamp(40px, 5vw, 80px);
+  display: none;
+}
+.overview[data-open="true"]{ display: block; }
+.overview-header{
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 32px;
+}
+.overview-header h2{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 28px; font-weight: 600; margin: 0;
+  letter-spacing: -0.02em;
+}
+.overview-header p{ color: var(--text-dim); font-size: 13px; margin: 0; }
+.overview-grid{
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.thumb{
+  aspect-ratio: 16 / 9;
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--card-bd);
+  border-radius: var(--r-md);
+  display: flex; flex-direction: column; justify-content: space-between;
+  cursor: pointer;
+  transition: all 180ms ease;
+  text-align: left;
+  font: inherit; color: inherit;
+}
+.thumb:hover{ background: rgba(0,212,163,0.06); border-color: rgba(0,212,163,0.30); transform: translateY(-2px); }
+.thumb-num{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--mint);
+  letter-spacing: 0.1em;
+}
+.thumb-title{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+.thumb.active{
+  background: rgba(0,212,163,0.12);
+  border-color: var(--mint);
+}
+
+/* Help modal */
+.help-modal{
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(7,11,24,0.85);
+  backdrop-filter: blur(12px);
+  display: none;
+  place-items: center;
+  padding: 40px;
+}
+.help-modal[data-open="true"]{ display: grid; }
+.help-modal .card{
+  width: 100%; max-width: 520px;
+  background: var(--bg-2);
+  padding: 32px;
+}
+.help-modal h3{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 22px; margin: 0 0 20px;
+}
+.help-modal dl{ display: grid; grid-template-columns: 140px 1fr; gap: 12px 18px; margin: 0; }
+.help-modal dt{ font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--mint); }
+.help-modal dd{ margin: 0; font-size: 14px; color: var(--text-dim); }
+
+/* Reusable: section header (eyebrow + title combo) */
+.head{ display: flex; flex-direction: column; gap: 10px; margin-bottom: 8px; }
+
+/* Two-column with image */
+.two-col-img{ display: grid; grid-template-columns: 1.4fr 1fr; gap: 40px; align-items: center; }
+.two-col-img .visual{
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(99,102,241,0.10), rgba(0,212,163,0.10));
+  border: 1px solid var(--card-bd);
+  aspect-ratio: 4 / 3;
+  display: grid; place-items: center;
+  padding: 20px;
+}
+.two-col-img .visual svg{ width: 80%; height: auto; }
+
+/* Decorative geometric squares (used on dividers & cover) */
+.geo{ position: absolute; pointer-events: none; }
+.geo-square{ position: absolute; border-radius: 4px; }
+
+/* Chart slide layout (60/40) */
+.chart-slide{ display: grid; grid-template-columns: 1.55fr 1fr; gap: 36px; align-items: center; }
+.chart-slide .info h3{
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px; font-weight: 600; margin: 0 0 12px;
+}
+.chart-slide .formula-inline{
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  background: rgba(99,102,241,0.10);
+  border: 1px solid rgba(99,102,241,0.25);
+  padding: 10px 14px;
+  border-radius: 8px;
+  display: inline-block;
+  color: var(--text);
+  margin-top: 12px;
+}
+
+/* Print */
+@media print{
+  body::before, body::after{ display: none; }
+  .brand-bar, .hud, .overview, .help-modal{ display: none !important; }
+  body{ background: #fff; color: #000; }
+  .slide{
+    position: relative !important;
+    page-break-after: always;
+    height: 100vh;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     BRAND BAR
+     ============================================================ -->
+<header class="brand-bar">
+  <div class="logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 16 16" fill="none">
+        <path d="M3 4l5 8 5-8" stroke="#0a0f1e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <span>reelvana</span>
+  </div>
+  <div class="brand-meta">
+    <span class="pill">CST3104 · Final Defense</span>
+    <span class="dot"></span>
+    <span>Group 13</span>
+  </div>
+</header>
+
+<!-- ============================================================
+     STAGE — 34 SLIDES
+     ============================================================ -->
+<main class="stage" id="stage">
+
+<!-- ===== Slide 1 / Cover ===== -->
+<section class="slide active cover" data-title="Cover">
+  <div class="slide-inner">
+    <div class="super-eye">CST3104 · Data Programming Workshop · Final Defense</div>
+    <h1>Movies <span class="em">Recommendation</span><br>System</h1>
+    <p class="tag-line">A Triple Hybrid recommender — Content-Based + Collaborative Filtering + Weighted Average Model — built and evaluated on a 45,000+ movie corpus.</p>
+    <div class="team-grid">
+      <div class="team-member">
+        <div class="avatar">CF</div>
+        <div><span class="name">CHEN Fengyuan</span><span class="sid">2430026009</span></div>
+      </div>
+      <div class="team-member">
+        <div class="avatar">YC</div>
+        <div><span class="name">YU Chengzhu</span><span class="sid">2330026199</span></div>
+      </div>
+      <div class="team-member">
+        <div class="avatar">CY</div>
+        <div><span class="name">CHEN Yixuan</span><span class="sid">2430036019</span></div>
+      </div>
+      <div class="team-member">
+        <div class="avatar">ZX</div>
+        <div><span class="name">ZHI Xiwen</span><span class="sid">2330026231</span></div>
+      </div>
+      <div class="team-member">
+        <div class="avatar">CZ</div>
+        <div><span class="name">CHEN Zheyu</span><span class="sid">2430026021</span></div>
+      </div>
+      <div class="team-member">
+        <div class="avatar" style="background:linear-gradient(135deg,#f59e0b,#ec4899)">G13</div>
+        <div><span class="name">Group 13</span><span class="sid">UIC · 2026</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 2 / Content ===== -->
+<section class="slide" data-title="Content">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">Agenda</span>
+      <h2 class="title">Content</h2>
+    </div>
+    <div class="toc-grid">
+      <a class="toc-card" href="#/3">
+        <span class="toc-num">01</span>
+        <h3 class="toc-title">Introduction</h3>
+        <p>Dataset overview, project goals & roadmap</p>
+      </a>
+      <a class="toc-card" href="#/7">
+        <span class="toc-num">02</span>
+        <h3 class="toc-title">Data Preparation</h3>
+        <p>Cleaning, deduplication, feature engineering</p>
+      </a>
+      <a class="toc-card" href="#/9">
+        <span class="toc-num">03</span>
+        <h3 class="toc-title">Data Analysis</h3>
+        <p>Descriptive stats, correlations, genre trends</p>
+      </a>
+      <a class="toc-card" href="#/19">
+        <span class="toc-num">04</span>
+        <h3 class="toc-title">Model Design</h3>
+        <p>Three base models fused into a hybrid</p>
+      </a>
+      <a class="toc-card" href="#/29">
+        <span class="toc-num">05</span>
+        <h3 class="toc-title">Conclusion</h3>
+        <p>Results summary, limitations, future work</p>
+      </a>
+      <a class="toc-card" href="#/32">
+        <span class="toc-num">06</span>
+        <h3 class="toc-title">Demo</h3>
+        <p>Live walkthrough of the recommender</p>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 3 / PART 01 ===== -->
+<section class="slide divider" data-title="Part 01 · Introduction">
+  <div class="part-num">01</div>
+  <div class="divider-content">
+    <span class="part-label">Part One</span>
+    <h2 class="part-title">Introduction<span class="sub">Dataset overview · goals · roadmap</span></h2>
+  </div>
+</section>
+
+<!-- ===== Slide 4 / Dataset: IMDB ===== -->
+<section class="slide" data-title="Dataset · IMDB">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">01 · Introduction</span>
+      <h2 class="title">Dataset · <span class="accent">IMDB Movies</span></h2>
+    </div>
+    <div class="row-2-uneven">
+      <div style="display:flex;flex-direction:column;gap:18px;">
+        <p class="lede">Internet Movie Database — the world's largest online movie database. We use the Kaggle public release covering all titles released on or before <strong>July 2017</strong>.</p>
+        <div>
+          <div class="eyebrow" style="margin-bottom:10px;">Use Cases</div>
+          <div class="chips">
+            <span class="chip chip-mint">Recommendation</span>
+            <span class="chip chip-mint">Trend Analysis</span>
+            <span class="chip chip-indigo">Prediction</span>
+            <span class="chip chip-indigo">Sentiment Mini</span>
+          </div>
+        </div>
+        <div class="callout callout-mint">
+          <strong>Real-world scale + rich features</strong> = an ideal testbed for a recommendation system.
+        </div>
+      </div>
+      <div class="card card-tinted-mint" style="aspect-ratio: 1 / 1; display:grid; place-items:center; text-align:center;">
+        <div>
+          <div style="font-family:'Space Grotesk',sans-serif;font-size:96px;font-weight:700;line-height:1;background:linear-gradient(135deg,#f5d142,#ff7a45);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;">IMDb</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-mute);margin-top:14px;letter-spacing:0.15em;">EST. 1990 · KAGGLE 2017</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 5 / Roadmap Step 1 ===== -->
+<section class="slide" data-title="Roadmap · Step 1">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">Project Goals & Roadmap · Step 1</span>
+      <h2 class="title">IMDB <span class="accent">Data Analysis</span></h2>
+    </div>
+    <div class="row-3">
+      <div class="card">
+        <div class="kicker">Action</div>
+        <h3>Analyze massive real-world data</h3>
+        <p>45K+ movies, 26M+ ratings — large enough to reveal real audience patterns, small enough to fit in memory and iterate quickly.</p>
+      </div>
+      <div class="card card-tinted">
+        <div class="kicker indigo">What we'll do</div>
+        <h3>EDA on three axes</h3>
+        <p>Rating distributions, genre trends, and user behaviour — shaping the recommendation strategy before any model is built.</p>
+      </div>
+      <div class="card card-tinted-mint">
+        <div class="kicker">Advantage</div>
+        <h3>Hidden patterns surface</h3>
+        <p>Uses massive, real-world data to uncover hidden patterns between movies and user preferences that would never appear in a toy set.</p>
+      </div>
+    </div>
+    <div class="row-4" style="margin-top:14px;">
+      <div class="stat mint"><span class="stat-label">Raw movies</span><span class="stat-value">45,000<span class="stat-unit">+</span></span></div>
+      <div class="stat indigo"><span class="stat-label">User ratings</span><span class="stat-value">26M<span class="stat-unit">+</span></span></div>
+      <div class="stat amber"><span class="stat-label">Time span</span><span class="stat-value">1870<span class="stat-unit">–2017</span></span></div>
+      <div class="stat"><span class="stat-label">Languages</span><span class="stat-value">90<span class="stat-unit">+</span></span></div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 6 / Roadmap Step 2 ===== -->
+<section class="slide" data-title="Roadmap · Step 2">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">Project Goals & Roadmap · Step 2</span>
+      <h2 class="title">Movie <span class="accent">Recommendation</span> System</h2>
+    </div>
+    <div class="row-2-uneven">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="kicker">Action</div>
+          <h3>Build a hybrid recommendation engine</h3>
+        </div>
+        <div class="card card-tinted">
+          <div class="kicker indigo">Approach</div>
+          <h3>Collaborative + Content-Based</h3>
+          <p>Two complementary signals fused together yield more accurate, personalised results than either alone.</p>
+        </div>
+        <div class="card card-tinted-mint">
+          <div class="kicker">Advantage</div>
+          <h3>Save users their evening</h3>
+          <p>Deliver personalised suggestions so viewers spend less time browsing and more time watching.</p>
+        </div>
+      </div>
+      <div class="card" style="padding:0; overflow:hidden; aspect-ratio: 4 / 3;">
+        <div style="height:100%;background:linear-gradient(135deg,#0f172a,#1e293b);display:flex;flex-direction:column;">
+          <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,0.08);">
+            <span style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></span>
+            <span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></span>
+            <span style="width:10px;height:10px;border-radius:50%;background:#22c55e;"></span>
+            <span style="margin-left:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-mute);">127.0.0.1:5000/recommend</span>
+          </div>
+          <div style="display:flex;flex:1;">
+            <aside style="width:130px;border-right:1px solid rgba(255,255,255,0.08);padding:14px 10px;display:flex;flex-direction:column;gap:10px;">
+              <div style="font-family:'Space Grotesk',sans-serif;font-size:13px;color:var(--mint);">Reelvana</div>
+              <div style="font-size:10px;color:var(--text-mute);">Movies · Analysis · <span style="color:var(--mint);">▍Recommend</span></div>
+              <div style="margin-top:auto;font-size:10px;color:var(--text-mute);line-height:1.4;">Sci-fi · Comedy<br>Romance · Horror<br>Action</div>
+            </aside>
+            <div style="flex:1;padding:14px;">
+              <div style="font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:600;">Recommend</div>
+              <div style="font-size:10px;color:var(--text-mute);">Discover films tailored to your taste</div>
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;">
+                <div style="aspect-ratio:2/3;background:linear-gradient(135deg,#d97706,#7c2d12);border-radius:4px;"></div>
+                <div style="aspect-ratio:2/3;background:linear-gradient(135deg,#dc2626,#7f1d1d);border-radius:4px;"></div>
+                <div style="aspect-ratio:2/3;background:linear-gradient(135deg,#1e40af,#312e81);border-radius:4px;"></div>
+                <div style="aspect-ratio:2/3;background:linear-gradient(135deg,#7c3aed,#4c1d95);border-radius:4px;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 7 / PART 02 ===== -->
+<section class="slide divider" data-title="Part 02 · Data Preparation">
+  <div class="part-num">02</div>
+  <div class="divider-content">
+    <span class="part-label">Part Two</span>
+    <h2 class="part-title">Data Preparation<span class="sub">Cleaning · deduplication · feature engineering</span></h2>
+  </div>
+</section>
+
+<!-- ===== Slide 8 / Cleaning Pipeline ===== -->
+<section class="slide" data-title="Cleaning Pipeline">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">02 · Data Preparation</span>
+      <h2 class="title">Data cleaning <span class="accent">pipeline</span></h2>
+      <p class="subtitle">Three screening criteria turn a noisy 45K-row crawler dump into 22,720 model-ready rows.</p>
+    </div>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h4>Data Filtering & Deduplication</h4>
+          <p>Removed duplicates and kept only <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">status = "Released"</code> with release date <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">≤ July 2017</code>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h4>Missing & Invalid Value Handling</h4>
+          <p>Converted illogical zeros in <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">budget</code> and <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">runtime</code> to missing values, and filled missing text features with <strong>"Unknown"</strong>.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h4>Feature Engineering</h4>
+          <p>Converted datetimes & timestamps, then generated new features: <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">release_year</code>, <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">profit</code>, and <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">primary_genre</code>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 60px 1fr;gap:16px;align-items:center;margin-top:18px;">
+      <div class="card card-tinted-rose" style="text-align:center;">
+        <div class="kicker rose">Raw crawler data</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:600;letter-spacing:-0.02em;color:var(--rose);">45,456</div>
+        <div style="font-size:13px;color:var(--text-dim);">movies</div>
+      </div>
+      <div style="text-align:center;font-size:32px;color:var(--mint);">→</div>
+      <div class="card card-tinted-mint" style="text-align:center;">
+        <div class="kicker">After filtering</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:600;letter-spacing:-0.02em;color:var(--mint);">22,720</div>
+        <div style="font-size:13px;color:var(--text-dim);">movies</div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 9 / PART 03 ===== -->
+<section class="slide divider" data-title="Part 03 · Data Analysis">
+  <div class="part-num">03</div>
+  <div class="divider-content">
+    <span class="part-label">Part Three</span>
+    <h2 class="part-title">Data Analysis<span class="sub">Descriptive stats · correlation · genre trends</span></h2>
+  </div>
+</section>
+
+<!-- ===== Slide 10 / Basic Data Analysis ===== -->
+<section class="slide" data-title="Basic Data Analysis">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis</span>
+      <h2 class="title">Basic <span class="accent">descriptive</span> statistics</h2>
+    </div>
+
+    <div class="row-4">
+      <div class="stat mint">
+        <span class="stat-label">Ratings range</span>
+        <span class="stat-value">2.3<span class="stat-unit"> – 9.1</span></span>
+      </div>
+      <div class="stat indigo">
+        <span class="stat-label">Runtime range</span>
+        <span class="stat-value">42<span class="stat-unit"> – 338 min</span></span>
+      </div>
+      <div class="stat amber">
+        <span class="stat-label">Avg. budget</span>
+        <span class="stat-value">$32.5<span class="stat-unit">M</span></span>
+      </div>
+      <div class="stat rose">
+        <span class="stat-label">Avg. revenue</span>
+        <span class="stat-value">$94.8<span class="stat-unit">M</span></span>
+      </div>
+    </div>
+
+    <div class="row-2-uneven" style="margin-top:8px;">
+      <div class="card">
+        <div class="kicker">Top Categories</div>
+        <h3 style="margin-bottom:18px;">Three genres dominate the corpus</h3>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Drama</span><span style="font-family:'JetBrains Mono',monospace;color:var(--mint);">24%</span></div>
+            <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:24%;height:100%;background:linear-gradient(90deg,var(--mint),var(--indigo));"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Comedy</span><span style="font-family:'JetBrains Mono',monospace;color:var(--mint);">20%</span></div>
+            <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:20%;height:100%;background:linear-gradient(90deg,var(--mint),var(--indigo));"></div></div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>Action</span><span style="font-family:'JetBrains Mono',monospace;color:var(--mint);">18%</span></div>
+            <div style="height:6px;background:rgba(255,255,255,0.06);border-radius:3px;overflow:hidden;"><div style="width:18%;height:100%;background:linear-gradient(90deg,var(--mint),var(--indigo));"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="callout callout-indigo">
+        <strong>Reading:</strong> Drama / Comedy / Action together account for ~62% of the catalog — any recommender that ignores them will leave 6 in 10 candidate films behind.
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 11 / Pearson Correlation ===== -->
+<section class="slide" data-title="Pearson Correlation">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Correlation I</span>
+      <h2 class="title"><span class="accent">Pearson</span> correlation</h2>
+    </div>
+    <div class="row-2-uneven">
+      <div>
+        <table class="table">
+          <thead>
+            <tr><th>Variables</th><th style="text-align:right;">r</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Revenue ↔ Profit</td><td class="num" style="text-align:right;color:var(--mint);font-weight:600;">0.981</td></tr>
+            <tr><td>Revenue ↔ Vote Count</td><td class="num" style="text-align:right;color:var(--mint);font-weight:600;">0.767</td></tr>
+            <tr><td>Budget ↔ Revenue</td><td class="num" style="text-align:right;color:var(--mint);font-weight:600;">0.727</td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:18px;">
+          <strong>Why so high?</strong>
+          <ul style="margin:8px 0 0;padding-left:20px;color:var(--text-dim);font-size:13.5px;line-height:1.65;">
+            <li>Revenue is Profit's main component → mathematically linked.</li>
+            <li>Big-budget films get wider release → more viewers → more votes.</li>
+            <li>Higher budget → more marketing → higher box office.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="padding:14px;">
+        <div style="font-size:11px;color:var(--text-mute);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;text-align:center;">Pearson Correlation Heatmap</div>
+        <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:2px;font-family:'JetBrains Mono',monospace;font-size:9px;">
+          <!-- 9x9 simplified heatmap -->
+          <script>/* purely decorative cells generated below via inline divs */</script>
+        </div>
+        <div id="pearson-heatmap"></div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 12 / Cramér's V ===== -->
+<section class="slide" data-title="Cramér's V">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Correlation II</span>
+      <h2 class="title"><span class="accent">Cramér's V</span> association</h2>
+    </div>
+    <div class="row-2-uneven">
+      <div>
+        <table class="table">
+          <thead>
+            <tr><th>Variables</th><th style="text-align:right;">V</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Genre ↔ Language</td><td class="num" style="text-align:right;color:var(--rose);">0.098</td></tr>
+            <tr><td>Genre ↔ Decade</td><td class="num" style="text-align:right;color:var(--rose);">0.104</td></tr>
+            <tr><td>Language ↔ Decade</td><td class="num" style="text-align:right;color:var(--rose);">0.086</td></tr>
+          </tbody>
+        </table>
+        <div class="callout">
+          <strong>Why so weak?</strong>
+          <ul style="margin:8px 0 0;padding-left:20px;color:var(--text-dim);font-size:13.5px;line-height:1.65;">
+            <li>Drama / Comedy / Action exist across all languages & eras.</li>
+            <li>No single genre dominates one decade.</li>
+            <li>Genre diversity is independent of time & origin.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="padding:14px;">
+        <div style="font-size:11px;color:var(--text-mute);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:14px;text-align:center;">Cramér's V Heatmap</div>
+        <div id="cramers-heatmap" style="display:grid;grid-template-columns:auto repeat(4,1fr);gap:3px;font-family:'JetBrains Mono',monospace;font-size:9.5px;color:var(--text-mute);"></div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Yixuan · 2430036019</div>
+</section>
+
+<!-- ===== Slide 13 / Production by Decade ===== -->
+<section class="slide" data-title="Movie Production by Decade">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Trend 1 of 6</span>
+      <h2 class="title">Total <span class="accent">movie production</span> by decade</h2>
+    </div>
+    <div class="chart-slide">
+      <div class="chart-frame"><img src="img/prod_by_decade.png" alt="Total Movie Production by Decade"></div>
+      <div class="info">
+        <h3>Movies from 1870 to 2017</h3>
+        <p style="font-size:14.5px;line-height:1.6;color:var(--text-dim);">Production grew at a controlled pace for over a century, then snapped vertical.</p>
+        <div class="callout callout-mint" style="margin-top:18px;">
+          During the <strong>1990s – 2000s</strong> the number of movie productions <strong>significantly increased</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 14 / Genre Evolution ===== -->
+<section class="slide" data-title="Evolution of Movie Genres">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Trend 2 of 6</span>
+      <h2 class="title">Evolution of <span class="accent">movie genres</span> by decade</h2>
+    </div>
+    <div class="chart-slide">
+      <div class="chart-frame"><img src="img/genre_evolution.png" alt="Evolution of Movie Genres by Decade"></div>
+      <div class="info">
+        <h3>Eight top major genres · area = proportion</h3>
+        <div class="callout callout-indigo" style="margin-top:14px;">
+          <strong>Drama</strong> & <strong>Comedy</strong> have accounted for a large proportion for a long time.
+        </div>
+        <div class="callout callout-mint" style="margin-top:12px;">
+          <strong>Documentary</strong> & <strong>Thriller</strong> — both genres grew significantly after the year 2000.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 15 / Genre Heatmap ===== -->
+<section class="slide" data-title="Genre Popularity Heatmap">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Trend 3 of 6</span>
+      <h2 class="title">Heatmap of <span class="accent">genre popularity</span> per decade</h2>
+    </div>
+    <div class="chart-slide">
+      <div class="chart-frame"><img src="img/genre_heatmap.png" alt="Heatmap of Genre Popularity per Decade"></div>
+      <div class="info">
+        <div class="formula-inline">Normalized = movies in (genre × decade) ÷ total in decade</div>
+        <div class="callout" style="margin-top:14px;">
+          <strong>Normalized</strong> so we make a fairer comparison across decades regardless of how many films were produced.
+        </div>
+        <div class="callout callout-indigo" style="margin-top:12px;">
+          In the <strong>1870s and 1880s</strong> the documentary proportion is 1.0 — this does <strong>not</strong> mean documentaries dominated; the sample size is simply too small (a handful of films).
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 16 / ROI Distribution ===== -->
+<section class="slide" data-title="ROI Distribution">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Trend 4 of 6</span>
+      <h2 class="title"><span class="accent">ROI</span> distribution across major genres</h2>
+    </div>
+    <div class="chart-slide">
+      <div class="chart-frame"><img src="img/roi_by_genre.png" alt="ROI Distribution across Major Genres"></div>
+      <div class="info">
+        <div class="formula-inline">ROI = Profit ÷ Budget</div>
+        <h3 style="margin-top:18px;">Genre medians</h3>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-family:'JetBrains Mono',monospace;font-size:13px;">
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Adventure</span><span style="color:var(--mint);">2.31</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Comedy</span><span style="color:var(--mint);">2.19</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Action</span><span style="color:var(--mint);">1.90</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Drama</span><span style="color:var(--mint);">1.76</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Horror</span><span style="color:var(--amber);font-weight:600;">2.76</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Romance</span><span style="color:var(--mint);">2.04</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Thriller</span><span style="color:var(--mint);">2.01</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--text-dim);"><span>Documentary</span><span style="color:var(--amber);font-weight:600;">2.73</span></div>
+        </div>
+        <div class="callout callout-mint" style="margin-top:14px;">
+          Horror and Documentary lead — <em>small budget, big multiplier</em>.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 17 / Financial Correlation ===== -->
+<section class="slide" data-title="Financial Correlation">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Trend 5 of 6</span>
+      <h2 class="title">Correlation heatmap of <span class="accent">financial metrics</span></h2>
+    </div>
+    <div class="chart-slide">
+      <div class="chart-frame"><img src="img/financial_corr.png" alt="Correlation Heatmap of Financial Metrics"></div>
+      <div class="info">
+        <table class="table">
+          <thead>
+            <tr><th>Variables</th><th style="text-align:right;">r</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Revenue ↔ Profit</td><td class="num" style="text-align:right;color:var(--mint);">0.9807</td></tr>
+            <tr><td>Budget ↔ Revenue</td><td class="num" style="text-align:right;color:var(--mint);">0.7271</td></tr>
+            <tr><td>Budget ↔ Profit</td><td class="num" style="text-align:right;color:var(--mint);">0.5787</td></tr>
+          </tbody>
+        </table>
+        <div class="callout" style="margin-top:14px;">
+          Since profit is calculated after deducting budget from revenue, the very high correlation is mathematically expected.
+        </div>
+        <div style="display:flex;gap:14px;margin-top:14px;font-size:11.5px;color:var(--text-mute);font-family:'JetBrains Mono',monospace;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;background:#b91c1c;border-radius:2px;"></span>positive related</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:12px;height:12px;background:#1d4ed8;border-radius:2px;"></span>negative related</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 18 / Budget vs Revenue Regression ===== -->
+<section class="slide" data-title="Budget vs Revenue Regression">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">03 · Data Analysis · Trend 6 of 6</span>
+      <h2 class="title">Budget vs Revenue <span class="accent">regression</span></h2>
+    </div>
+    <div class="chart-slide">
+      <div class="chart-frame"><img src="img/budget_revenue_regression.png" alt="Budget vs Revenue Regression"></div>
+      <div class="info">
+        <div class="formula-inline">Slope · 3.02 · trend line</div>
+        <p style="margin-top:18px;color:var(--text-dim);font-size:14.5px;line-height:1.6;">A scatter plot with a regression trend line examines the relationship between budget and revenue.</p>
+        <div class="callout callout-indigo" style="margin-top:14px;">
+          Budget and revenue show a <strong>positive relationship</strong>, but a high budget does <strong>not always guarantee</strong> high revenue — note the wide spread above and below the trend.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Slide 19 / PART 04 ===== -->
+<section class="slide divider" data-title="Part 04 · Model Design">
+  <div class="part-num">04</div>
+  <div class="divider-content">
+    <span class="part-label">Part Four</span>
+    <h2 class="part-title">Model Design<span class="sub">Movie Recommender System · three base models + hybrid</span></h2>
+  </div>
+</section>
+
+<!-- ===== Slide 20 / Data Crawler ===== -->
+<section class="slide" data-title="Data Crawler">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Feature Preparation</span>
+      <h2 class="title">Feature preparation — <span class="accent">data crawler</span></h2>
+    </div>
+    <div class="row-2">
+      <div class="card card-tinted-rose">
+        <div class="kicker rose">Limitation</div>
+        <h3>Reviews not in the dataset</h3>
+        <p>The base Kaggle dump lacks movie reviews, which implicitly reflect the quality of a movie and carry strong signal for sentiment-driven scoring.</p>
+        <div style="margin-top:18px;padding:14px;background:rgba(255,255,255,0.03);border:1px dashed var(--hairline);border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text-dim);line-height:1.6;">
+          <div style="color:var(--text);margin-bottom:6px;">★ 8/10  ·  User reviews · Frozen</div>
+          "Chill out with 'Frozen': a heartwarming adventure you can't miss!"<br>
+          <span style="color:var(--text-mute);">— sentiment signal, missing from raw csv</span>
+        </div>
+      </div>
+      <div class="card card-tinted-mint">
+        <div class="kicker">Our Crawling Strategy</div>
+        <h3>IMDB_id → targeted crawler</h3>
+        <p>Based on the <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">imdb_id</code> field in Kaggle's <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">movies_metadata.csv</code> (45,418 unique values) we developed a targeted crawler to acquire richer feature data straight from IMDB.</p>
+        <div style="margin-top:18px;padding:14px;background:rgba(255,255,255,0.03);border:1px solid var(--hairline);border-radius:10px;font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.6;color:var(--text-dim);">
+          <span style="color:var(--mint);">imdb_id</span> = tt2294629<br>
+          → <span style="color:var(--indigo);">imdb.com/title/tt2294629/reviews/</span><br>
+          → user reviews · ratings · sentiment
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="author">ZHI Xiwen · 2330026231</div>
+</section>
+
+<!-- ===== Slide 21 / Feature Generation ===== -->
+<section class="slide" data-title="Feature Generation">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design</span>
+      <h2 class="title">Feature generation for <span class="accent">3 base models</span> <span style="font-size:0.55em;color:var(--text-dim);font-weight:500;">(for hybrid recommendation)</span></h2>
+    </div>
+
+    <div style="margin-top:8px;">
+      <div class="flow-row">
+        <div class="src">
+          <ul>
+            <li>User Comment</li>
+            <li>Cleaned numerical attributes <span style="color:var(--text-mute);">(high correlation with movie rating)</span> in <code style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mint);">movies_metadata.csv</code></li>
+          </ul>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 80 12" preserveAspectRatio="none"><line x1="0" y1="6" x2="74" y2="6" stroke="#38bdf8" stroke-width="2"/><polygon points="80,6 70,1 70,11" fill="#38bdf8"/></svg></div>
+        <div class="dst indigo">Weighted Average Model</div>
+      </div>
+
+      <div class="flow-row">
+        <div class="src">
+          <ul>
+            <li>Genres</li>
+            <li>Description</li>
+          </ul>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 80 12" preserveAspectRatio="none"><line x1="0" y1="6" x2="74" y2="6" stroke="#f59e0b" stroke-width="2"/><polygon points="80,6 70,1 70,11" fill="#f59e0b"/></svg></div>
+        <div class="dst amber">Content-Based Filtering</div>
+      </div>
+
+      <div class="flow-row">
+        <div class="src">
+          <ul>
+            <li>User rating info <span style="color:var(--text-mute);">(User X has watched Movie Y)</span> in <code style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--mint);">ratings.csv</code></li>
+          </ul>
+        </div>
+        <div class="arrow"><svg viewBox="0 0 80 12" preserveAspectRatio="none"><line x1="0" y1="6" x2="74" y2="6" stroke="#00d4a3" stroke-width="2"/><polygon points="80,6 70,1 70,11" fill="#00d4a3"/></svg></div>
+        <div class="dst mint">Collaborative Filtering</div>
+      </div>
+    </div>
+  </div>
+  <div class="author">ZHI Xiwen · 2330026231</div>
+</section>
+
+<!-- ===== Slide 22 / Model I · Weighted Average ===== -->
+<section class="slide" data-title="Model I · Weighted Average">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Model I</span>
+      <h2 class="title">Weighted <span class="accent">Average</span> Model</h2>
+      <p class="subtitle"><strong>Core objective:</strong> instead of a simple vote rate, integrate <em>text sentiment</em> and features highly influencing ratings to generate intelligent recommendation scores.</p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr;gap:14px;align-items:center;">
+      <div class="card card-tinted-mint">
+        <div class="kicker">Source</div>
+        <h3>Movie Reviews</h3>
+        <p>from crawler</p>
+      </div>
+      <div class="card card-tinted">
+        <div class="kicker indigo">Sentiment Analysis</div>
+        <h3>VADER NLP</h3>
+        <p>+ priority rule</p>
+      </div>
+      <div class="card">
+        <div class="kicker">Normalize</div>
+        <h3>Sentiment Score</h3>
+        <p>Positive · Neutral · Negative</p>
+      </div>
+      <div class="card card-tinted-amber" style="border-color:rgba(245,158,11,0.40);">
+        <div class="kicker amber">Final Score</div>
+        <div class="formula" style="background:transparent;border:0;padding:0;font-size:14px;line-height:1.5;color:var(--text);">
+          <span class="num">0.3</span> · <span class="var">sentiment</span><br>
+          + <span class="num">0.7</span> · <span class="var">rating</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div class="kicker">Numerical features feed</div>
+      <p>Features that show <strong>high correlation</strong> with <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">vote_average</code> & <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">vote_count</code> (cleaned from <code style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mint);">movies_metadata.csv</code>) are mixed into the overall rating term before the 0.3 / 0.7 blend.</p>
+    </div>
+  </div>
+  <div class="author">ZHI Xiwen · 2330026231</div>
+</section>
+
+<!-- ===== Slide 23 / Model II · Content-Based ===== -->
+<section class="slide" data-title="Model II · Content-Based">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Model II</span>
+      <h2 class="title"><span class="accent">Content-Based</span> Filtering</h2>
+      <p class="subtitle"><strong>Objective:</strong> use the characteristics of movies (genres, description) to recommend movies for users.</p>
+    </div>
+
+    <div class="row-2">
+      <div class="card card-tinted-amber">
+        <div class="kicker amber">Genres</div>
+        <h3>One-hot encoding</h3>
+        <p>Discrete genre tags compared via cosine similarity over the binary vector.</p>
+        <div class="formula" style="margin-top:14px;text-align:center;">
+          similarity(<span class="var">A</span>, <span class="var">B</span>) = <span style="display:inline-block;text-align:center;"><span style="display:block;border-bottom:1px solid currentColor;padding-bottom:2px;">A · B</span><span style="display:block;padding-top:2px;">‖A‖ · ‖B‖</span></span>
+        </div>
+      </div>
+      <div class="card card-tinted">
+        <div class="kicker indigo">Description</div>
+        <h3>Sentence-BERT</h3>
+        <p>Get the semantic distance between plot descriptions — captures meaning, not just keyword overlap.</p>
+        <div style="margin-top:14px;padding:12px;background:rgba(255,255,255,0.03);border:1px solid var(--hairline);border-radius:8px;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-dim);">
+          plot text → <span style="color:var(--mint);">SBERT</span> → <span style="color:var(--indigo);">embedding ∈ ℝ⁷⁶⁸</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-tinted-mint" style="text-align:center;margin-top:8px;">
+      <div class="kicker">Combined output</div>
+      <h3 style="font-size:22px;margin:0;">Similarity Matrix between Movies</h3>
+      <p style="margin-top:6px;color:var(--text-dim);">Watched a film → look up its row → top-N neighbours become recommendations.</p>
+    </div>
+  </div>
+  <div class="author">ZHI Xiwen · 2330026231</div>
+</section>
+
+<!-- ===== Slide 24 / Model III · Collaborative Filtering ===== -->
+<section class="slide" data-title="Model III · Collaborative Filtering">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Model III</span>
+      <h2 class="title"><span class="accent">Collaborative</span> Filtering · SVD</h2>
+    </div>
+
+    <div class="row-2-uneven">
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="callout callout-indigo">
+          <strong>Basic assumption:</strong> if two users have watched many of the same movies in the past, they will also have similar preferences in the future.
+        </div>
+        <ul class="bullets">
+          <li>Captures complex user preferences <span class="dim">from history</span></li>
+          <li>Predicts ratings for unwatched movies</li>
+          <li>Effective for discovering serendipitous recommendations</li>
+        </ul>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div class="card card-tinted-mint">
+          <div class="kicker">Method</div>
+          <h3>Singular Value Decomposition</h3>
+          <div class="formula" style="margin-top:10px;background:transparent;border:0;padding:0;text-align:center;font-size:18px;">
+            R ≈ <span class="var">U</span> · <span class="num">Σ</span> · <span class="var">Vᵀ</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 40px 1fr;gap:10px;align-items:center;">
+          <div class="card" style="text-align:center;padding:14px;">
+            <div class="kicker">Input</div>
+            <p style="font-size:13px;margin:6px 0 0;">User rating information</p>
+          </div>
+          <div style="text-align:center;font-size:18px;color:var(--mint);">→</div>
+          <div class="card card-tinted-mint" style="text-align:center;padding:14px;">
+            <div class="kicker">Output</div>
+            <p style="font-size:13px;margin:6px 0 0;">Similarity matrix between users</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="author">ZHI Xiwen · 2330026231</div>
+</section>
+
+<!-- ===== Slide 25 / Hybrid Approach ===== -->
+<section class="slide" data-title="The Hybrid Approach">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Hybrid</span>
+      <h2 class="title">The <span class="accent">Hybrid</span> approach <span style="font-size:0.55em;color:var(--text-dim);font-weight:500;">Triple-Fusion (Weighted)</span></h2>
+    </div>
+
+    <div class="fusion">
+      <div class="fusion-stack">
+        <div class="fusion-block">
+          <div class="kicker">Component I</div>
+          <h4>Content-Based Filtering</h4>
+        </div>
+        <div class="fusion-block">
+          <div class="kicker">Component II</div>
+          <h4>Collaborative Filtering (SVD)</h4>
+        </div>
+        <div class="fusion-block">
+          <div class="kicker">Component III</div>
+          <h4>Weighted Average Model</h4>
+          <p>Review sentiment + rating</p>
+        </div>
+      </div>
+      <div class="fusion-hub">
+        <div class="hub-label">Triple-Fusion</div>
+        <h3>Hybrid Layer</h3>
+        <div class="fusion-arrow">↓</div>
+        <p style="margin:0;font-size:13px;color:var(--text-dim);">Weighted blend of three scores</p>
+      </div>
+      <div class="fusion-output">
+        <div class="kicker">Output</div>
+        <h3>Personal Movie<br>Recommendation List</h3>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Fengyuan · 2430026009</div>
+</section>
+
+<!-- ===== Slide 26 / Triple-Model Weighted Fusion Strategy ===== -->
+<section class="slide" data-title="Fusion Weight Tuning">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Triple-Model Weighted Fusion Strategy</span>
+      <h2 class="title">Hyper-parameter <span class="accent">grid search</span></h2>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:32px;align-items:start;">
+      <div class="code-log"><span class="alpha">alpha</span>=0.1 <span class="beta">beta</span>=0.1 <span class="gamma">gamma</span>=0.8 | <span class="hit">Hit@10=0.5155 | Hit@20=0.6016</span>
+<span class="alpha">alpha</span>=0.1 <span class="beta">beta</span>=0.2 <span class="gamma">gamma</span>=0.7 | <span class="hit">Hit@10=0.5299 | Hit@20=0.6244</span>
+<span class="alpha">alpha</span>=0.1 <span class="beta">beta</span>=0.3 <span class="gamma">gamma</span>=0.6 | <span class="hit">Hit@10=0.5242 | Hit@20=0.6112</span>
+<span class="alpha">alpha</span>=0.1 <span class="beta">beta</span>=0.4 <span class="gamma">gamma</span>=0.5 | <span class="hit">Hit@10=0.5178 | Hit@20=0.6022</span>
+<span class="alpha">alpha</span>=0.1 <span class="beta">beta</span>=0.5 <span class="gamma">gamma</span>=0.4 | <span class="hit">Hit@10=0.5136 | Hit@20=0.5997</span>
+<span class="alpha">alpha</span>=0.1 <span class="beta">beta</span>=0.6 <span class="gamma">gamma</span>=0.3 | <span class="hit">Hit@10=0.5098 | Hit@20=0.5974</span>
+<span class="alpha">alpha</span>=0.2 <span class="beta">beta</span>=0.1 <span class="gamma">gamma</span>=0.7 | <span class="hit">Hit@10=0.4377 | Hit@20=0.5311</span>
+<span class="alpha">alpha</span>=0.2 <span class="beta">beta</span>=0.2 <span class="gamma">gamma</span>=0.6 | <span class="hit">Hit@10=0.5155 | Hit@20=0.6016</span>
+<span class="alpha">alpha</span>=0.2 <span class="beta">beta</span>=0.3 <span class="gamma">gamma</span>=0.5 | <span class="hit">Hit@10=0.5291 | Hit@20=0.6242</span>
+<span class="alpha">alpha</span>=0.2 <span class="beta">beta</span>=0.4 <span class="gamma">gamma</span>=0.4 | <span class="hit">Hit@10=0.5299 | Hit@20=0.6244</span>
+<span class="alpha">alpha</span>=0.2 <span class="beta">beta</span>=0.5 <span class="gamma">gamma</span>=0.3 | <span class="hit">Hit@10=0.5268 | Hit@20=0.6160</span>
+<span class="alpha">alpha</span>=0.2 <span class="beta">beta</span>=0.6 <span class="gamma">gamma</span>=0.2 | <span class="hit">Hit@10=0.5242 | Hit@20=0.6112</span>
+<span class="alpha">alpha</span>=0.3 <span class="beta">beta</span>=0.1 <span class="gamma">gamma</span>=0.6 | <span class="hit">Hit@10=0.3738 | Hit@20=0.4814</span>
+<span class="alpha">alpha</span>=0.3 <span class="beta">beta</span>=0.2 <span class="gamma">gamma</span>=0.5 | <span class="hit">Hit@10=0.4778 | Hit@20=0.5633</span>
+<span class="alpha">alpha</span>=0.3 <span class="beta">beta</span>=0.3 <span class="gamma">gamma</span>=0.4 | <span class="hit">Hit@10=0.5155 | Hit@20=0.6016</span>
+<span class="alpha">alpha</span>=0.3 <span class="beta">beta</span>=0.4 <span class="gamma">gamma</span>=0.3 | <span class="hit">Hit@10=0.5289 | Hit@20=0.6210</span>
+<span class="opt">alpha=0.3 beta=0.5 gamma=0.2 | Hit@10=0.5332 | Hit@20=0.6262  ← optimal</span>
+<span class="alpha">alpha</span>=0.3 <span class="beta">beta</span>=0.6 <span class="gamma">gamma</span>=0.1 | <span class="hit">Hit@10=0.5299 | Hit@20=0.6244</span>
+<span class="alpha">alpha</span>=0.4 <span class="beta">beta</span>=0.1 <span class="gamma">gamma</span>=0.5 | <span class="hit">Hit@10=0.3334 | Hit@20=0.4492</span>
+<span class="alpha">alpha</span>=0.4 <span class="beta">beta</span>=0.2 <span class="gamma">gamma</span>=0.4 | <span class="hit">Hit@10=0.4377 | Hit@20=0.5311</span>
+<span class="alpha">alpha</span>=0.4 <span class="beta">beta</span>=0.3 <span class="gamma">gamma</span>=0.3 | <span class="hit">Hit@10=0.4879 | Hit@20=0.5790</span>
+<span class="alpha">alpha</span>=0.4 <span class="beta">beta</span>=0.4 <span class="gamma">gamma</span>=0.2 | <span class="hit">Hit@10=0.5155 | Hit@20=0.6016</span>
+<span class="alpha">alpha</span>=0.4 <span class="beta">beta</span>=0.5 <span class="gamma">gamma</span>=0.1 | <span class="hit">Hit@10=0.5272 | Hit@20=0.6177</span>
+<span class="alpha">alpha</span>=0.5 <span class="beta">beta</span>=0.1 <span class="gamma">gamma</span>=0.4 | <span class="hit">Hit@10=0.3054 | Hit@20=0.4298</span>
+<span class="alpha">alpha</span>=0.5 <span class="beta">beta</span>=0.2 <span class="gamma">gamma</span>=0.3 | <span class="hit">Hit@10=0.4038 | Hit@20=0.5046</span>
+<span class="alpha">alpha</span>=0.5 <span class="beta">beta</span>=0.3 <span class="gamma">gamma</span>=0.2 | <span class="hit">Hit@10=0.4636 | Hit@20=0.5518</span>
+<span class="alpha">alpha</span>=0.5 <span class="beta">beta</span>=0.4 <span class="gamma">gamma</span>=0.1 | <span class="hit">Hit@10=0.4944 | Hit@20=0.5888</span>
+<span class="alpha">alpha</span>=0.6 <span class="beta">beta</span>=0.1 <span class="gamma">gamma</span>=0.3 | <span class="hit">Hit@10=0.2862 | Hit@20=0.4145</span>
+<span class="alpha">alpha</span>=0.6 <span class="beta">beta</span>=0.2 <span class="gamma">gamma</span>=0.2 | <span class="hit">Hit@10=0.3738 | Hit@20=0.4814</span>
+<span class="alpha">alpha</span>=0.6 <span class="beta">beta</span>=0.3 <span class="gamma">gamma</span>=0.1 | <span class="hit">Hit@10=0.4377 | Hit@20=0.5311</span></div>
+
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <div class="kicker">Search space</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px;font-family:'JetBrains Mono',monospace;font-size:13px;">
+            <div><span style="color:var(--indigo);">alpha</span> (Content-Based) — 0.1 ~ 0.6</div>
+            <div><span style="color:var(--amber);">beta</span>  (SVD)           — 0.1 ~ 0.6</div>
+            <div><span style="color:var(--rose);">gamma</span> (Rating)         — 1 − α − β</div>
+          </div>
+          <div class="formula" style="margin-top:14px;font-size:13px;">
+            <span class="comment">// Condition</span><br>
+            <span class="var">alpha</span> + <span class="var">beta</span> ≤ <span class="num">0.9</span>
+          </div>
+        </div>
+        <div class="card card-tinted-mint">
+          <div class="kicker">Optimal weight combination · by Hit@10</div>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:14px;">
+            <div style="display:flex;justify-content:space-between;"><span>Content-Based (α)</span><span style="color:var(--mint);font-weight:600;">0.3</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>SVD (β)</span><span style="color:var(--mint);font-weight:600;">0.5</span></div>
+            <div style="display:flex;justify-content:space-between;"><span>Rating (γ)</span><span style="color:var(--mint);font-weight:600;">0.2</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Fengyuan · 2430026009</div>
+</section>
+
+<!-- ===== Slide 27 / Weight Allocation ===== -->
+<section class="slide" data-title="Weight Allocation">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Triple-Model Weighted Fusion</span>
+      <h2 class="title">Weight <span class="accent">allocation</span></h2>
+    </div>
+    <div class="row-4">
+      <div class="card card-tinted-amber">
+        <div class="kicker amber">30%</div>
+        <h3>Content-Based Filtering</h3>
+        <p>Recommends content similar to users' historical movies based on metadata similarity.</p>
+      </div>
+      <div class="card card-tinted-mint">
+        <div class="kicker">50%</div>
+        <h3>User-Based Collaborative Filtering (SVD)</h3>
+        <p>Discovers latent interests and captures the implicit preferences of user groups.</p>
+      </div>
+      <div class="card card-tinted">
+        <div class="kicker indigo">20%</div>
+        <h3>Weighted Average Model</h3>
+        <p>Based on comprehensive scores — sentiment analysis + positive reviews.</p>
+      </div>
+      <div class="card card-tinted-rose">
+        <div class="kicker rose">Adaptive</div>
+        <h3>Dynamic Weight Adjustment</h3>
+        <p>When a model becomes unavailable, the system automatically redistributes weights among the remaining models to keep recommendations continuous.</p>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Fengyuan · 2430026009</div>
+</section>
+
+<!-- ===== Slide 28 / Module Evaluation ===== -->
+<section class="slide" data-title="Module Evaluation">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">04 · Model Design · Evaluation</span>
+      <h2 class="title">Module <span class="accent">evaluation</span></h2>
+      <p class="subtitle">The hybrid wins on both HR@10 and HR@20 — and by a large margin over each individual model.</p>
+    </div>
+
+    <table class="table" style="font-size:16px;">
+      <thead>
+        <tr><th style="width:55%;">Method</th><th style="text-align:right;">HR@10</th><th style="text-align:right;">HR@20</th></tr>
+      </thead>
+      <tbody>
+        <tr><td style="color:var(--text-dim);">Random</td><td class="num" style="text-align:right;">2.5%</td><td class="num" style="text-align:right;">5.2%</td></tr>
+        <tr><td>Content-Based <span style="color:var(--text-mute);font-size:13px;">(tag + SBERT)</span></td><td class="num" style="text-align:right;">23.9%</td><td class="num" style="text-align:right;">36.7%</td></tr>
+        <tr><td>Collaborative <span style="color:var(--text-mute);font-size:13px;">(SVD)</span></td><td class="num" style="text-align:right;">35.3%</td><td class="num" style="text-align:right;">47.1%</td></tr>
+        <tr class="highlight">
+          <td><strong>Triple Hybrid</strong> <span style="color:var(--text-dim);font-size:13px;">(Content + Collaborative + Weighted Average)</span></td>
+          <td class="num" style="text-align:right;color:var(--mint);font-weight:700;font-size:18px;">53.32%</td>
+          <td class="num" style="text-align:right;color:var(--mint);font-weight:700;font-size:18px;">62.62%</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="row-3" style="margin-top:16px;">
+      <div class="stat mint">
+        <span class="stat-label">vs Random baseline</span>
+        <span class="stat-value">21<span class="stat-unit">× HR@10</span></span>
+      </div>
+      <div class="stat indigo">
+        <span class="stat-label">vs SVD alone</span>
+        <span class="stat-value">+18<span class="stat-unit">pp HR@10</span></span>
+      </div>
+      <div class="stat amber">
+        <span class="stat-label">vs Content-Based alone</span>
+        <span class="stat-value">+29<span class="stat-unit">pp HR@10</span></span>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Fengyuan · 2430026009</div>
+</section>
+
+<!-- ===== Slide 29 / PART 05 ===== -->
+<section class="slide divider" data-title="Part 05 · Conclusion">
+  <div class="part-num">05</div>
+  <div class="divider-content">
+    <span class="part-label">Part Five</span>
+    <h2 class="part-title">Conclusion<span class="sub">Results · limitations · future work</span></h2>
+  </div>
+</section>
+
+<!-- ===== Slide 30 / Conclusion ===== -->
+<section class="slide statement" data-title="Conclusion">
+  <div class="slide-inner">
+    <span class="eyebrow">05 · Conclusion</span>
+    <h2 class="big-line">
+      We collected, cleaned and feature-engineered a large-scale movie dataset.
+      <br><br>
+      By feeding the features into 3 base models, we generated a weighted list per model — and fused them into the
+      <span class="em">Triple Hybrid Movie Recommendation System</span>.
+    </h2>
+    <div class="card card-tinted-mint" style="text-align:center;width:100%;max-width:1100px;padding:24px;">
+      <div class="kicker">Final deliverable</div>
+      <h3 style="font-family:'Space Grotesk',sans-serif;font-size:26px;margin:6px 0 0;color:var(--mint);">
+        Personalized Movie Hybrid Recommendation System
+      </h3>
+      <p style="margin:8px 0 0;color:var(--text-dim);font-size:15px;">Content-Based + Collaborative Filtering + Weighted Average Model</p>
+    </div>
+  </div>
+  <div class="author">CHEN Fengyuan · 2430026009</div>
+</section>
+
+<!-- ===== Slide 31 / Limitation and Future Work ===== -->
+<section class="slide" data-title="Limitation & Future Work">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">05 · Conclusion</span>
+      <h2 class="title">Limitations & <span class="accent">future work</span></h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div>
+          <h4>More accurate and precise evaluation for personalized results</h4>
+          <p>Move beyond HR@K toward online A/B tests and diversity / novelty metrics that match real user satisfaction.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div>
+          <h4>Inherent distributed framework for larger-scale models — ALS, Shark</h4>
+          <p>Scale the collaborative-filtering leg from 671 users to millions with distributed matrix factorization on Spark.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div>
+          <h4>Migrate the recommendation framework to other content types</h4>
+          <p>The same Triple-Fusion pipeline generalises naturally to e-commerce products, games, and other catalog-style domains.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="author">CHEN Fengyuan · 2430026009</div>
+</section>
+
+<!-- ===== Slide 32 / PART 06 ===== -->
+<section class="slide divider" data-title="Part 06 · Demo">
+  <div class="part-num">06</div>
+  <div class="divider-content">
+    <span class="part-label">Part Six</span>
+    <h2 class="part-title">Demo<span class="sub">Live walkthrough of the Reelvana web app</span></h2>
+  </div>
+  <div class="author">CHEN Zheyu · 2430026021</div>
+</section>
+
+<!-- ===== Slide 33 / References ===== -->
+<section class="slide" data-title="References">
+  <div class="slide-inner">
+    <div class="head">
+      <span class="eyebrow">Bibliography</span>
+      <h2 class="title">References</h2>
+    </div>
+    <ol class="refs">
+      <li>Bansal, T., Belletti, F., Jain, S., &amp; Kolter, J. Z. (2019). Generating and personalizing bundle recommendations on Steam. In <em>Proceedings of the 13th ACM Conference on Recommender Systems</em> (pp. 506–507). ACM. <a href="https://doi.org/10.1145/3298689.3346967" target="_blank" rel="noopener">https://doi.org/10.1145/3298689.3346967</a></li>
+      <li>Gao, Y., &amp; Lin, Z. (2025). The movie recommendation algorithm based on the TransD model and AIGC empowerment. <em>PLOS ONE, 20</em>(11), e0333607. <a href="https://doi.org/10.1371/journal.pone.0333607" target="_blank" rel="noopener">https://doi.org/10.1371/journal.pone.0333607</a></li>
+      <li>Huque, M. T., et al. (2025). Movie Recommendation System Using Hybrid Approach. In <em>Recent Advancements in AI</em> (pp. 281–294). Springer. <a href="https://doi.org/10.1007/978-981-96-7760-3_20" target="_blank" rel="noopener">https://doi.org/10.1007/978-981-96-7760-3_20</a></li>
+      <li>Kang, W.-C., &amp; McAuley, J. (2018). Self-attentive sequential recommendation. In <em>2018 IEEE International Conference on Data Mining (ICDM)</em> (pp. 197–206). IEEE. <a href="https://doi.org/10.1109/ICDM.2018.00035" target="_blank" rel="noopener">https://doi.org/10.1109/ICDM.2018.00035</a></li>
+      <li>Wan, M., &amp; McAuley, J. (2018). Item recommendation on monotonic behavior chains. In <em>Proceedings of the 12th ACM Conference on Recommender Systems</em> (pp. 86–94). ACM. <a href="https://doi.org/10.1145/3240323.3240369" target="_blank" rel="noopener">https://doi.org/10.1145/3240323.3240369</a></li>
+      <li>Walek, B., &amp; Sládek, O. (2025). Comparison of Selected Algorithms in Movie Recommender System. <em>Applied Sciences, 15</em>(17), 9518. <a href="https://doi.org/10.3390/app15179518" target="_blank" rel="noopener">https://doi.org/10.3390/app15179518</a></li>
+      <li>Zhu, L., &amp; Wang, H. (2025). A higher-performance big data-based movie recommendation system. <em>Nonlinear Engineering</em>. <a href="https://doi.org/10.1515/nleng-2025-0092" target="_blank" rel="noopener">https://doi.org/10.1515/nleng-2025-0092</a></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===== Slide 34 / Thanks ===== -->
+<section class="slide statement" data-title="Thank you">
+  <div class="slide-inner">
+    <span class="eyebrow">Q&amp;A</span>
+    <h2 class="big-line">
+      Thank you<br>
+      for <span class="em">listening</span>.
+    </h2>
+    <p style="font-size:18px;color:var(--text-dim);max-width:780px;line-height:1.6;">
+      Questions, critiques, and "have you considered…" — all welcome.
+    </p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;">
+      <span class="chip chip-mint">Group 13</span>
+      <span class="chip">CST3104 · 2026</span>
+      <span class="chip chip-indigo">UIC</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ============================================================
+     HUD
+     ============================================================ -->
+<footer class="hud">
+  <div class="hud-left">
+    <span class="page-current">01</span>
+    <span class="page-sep">/</span>
+    <span class="page-total">34</span>
+  </div>
+  <div class="progress"><div class="progress-fill"></div></div>
+  <div class="hud-right">
+    <span class="timer">00:00</span>
+    <button class="hud-btn" id="btn-grid" title="Overview (Esc)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="5"/><rect x="1.5" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/></svg>
+    </button>
+    <button class="hud-btn" id="btn-full" title="Fullscreen (F)">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6V2h4M14 6V2h-4M2 10v4h4M14 10v4h-4"/></svg>
+    </button>
+    <button class="hud-btn" id="btn-help" title="Shortcuts (?)">?</button>
+  </div>
+</footer>
+
+<!-- ============================================================
+     OVERVIEW
+     ============================================================ -->
+<div class="overview" id="overview">
+  <div class="overview-header">
+    <div>
+      <h2>All slides</h2>
+      <p>Click any thumbnail to jump · press <kbd>Esc</kbd> to close</p>
+    </div>
+    <button class="hud-btn" onclick="toggleOverview()" style="width:auto;padding:6px 14px;">Close ✕</button>
+  </div>
+  <div class="overview-grid" id="overview-grid"></div>
+</div>
+
+<!-- ============================================================
+     HELP
+     ============================================================ -->
+<div class="help-modal" id="help">
+  <div class="card">
+    <h3>Keyboard shortcuts</h3>
+    <dl>
+      <dt>→  Space  PgDn</dt><dd>Next slide</dd>
+      <dt>←  PgUp</dt><dd>Previous slide</dd>
+      <dt>Home / End</dt><dd>Jump to first / last</dd>
+      <dt>Esc</dt><dd>Toggle overview</dd>
+      <dt>F</dt><dd>Toggle fullscreen</dd>
+      <dt>?</dt><dd>Show this panel</dd>
+      <dt>#/N</dt><dd>Direct URL · e.g. <code>#/15</code></dd>
+    </dl>
+    <div style="text-align:right;margin-top:18px;">
+      <button class="hud-btn" onclick="document.getElementById('help').dataset.open='false'" style="width:auto;padding:6px 14px;">Got it ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     SCRIPT
+     ============================================================ -->
+<script>
+(() => {
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let idx = 0;
+  const startTime = Date.now();
+
+  // Total / current page elements
+  document.querySelector('.page-total').textContent = String(total).padStart(2, '0');
+
+  function show(n) {
+    idx = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+    document.querySelector('.page-current').textContent = String(idx + 1).padStart(2, '0');
+    document.querySelector('.progress-fill').style.width = ((idx + 1) / total * 100) + '%';
+    const newHash = '#/' + (idx + 1);
+    if (location.hash !== newHash) history.replaceState(null, '', newHash);
+    // Update active thumb in overview
+    document.querySelectorAll('.thumb').forEach((t, i) => t.classList.toggle('active', i === idx));
+  }
+
+  function next() { if (idx < total - 1) show(idx + 1); }
+  function prev() { if (idx > 0) show(idx - 1); }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', (e) => {
+    // Ignore if user is typing in any input
+    if (['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+    const overviewOpen = document.getElementById('overview').dataset.open === 'true';
+    const helpOpen     = document.getElementById('help').dataset.open === 'true';
+
+    if (e.key === 'Escape') {
+      if (helpOpen) { document.getElementById('help').dataset.open = 'false'; return; }
+      toggleOverview(); return;
+    }
+    if (overviewOpen || helpOpen) return; // don't navigate while a modal is open
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': e.preventDefault(); next(); break;
+      case 'ArrowLeft':  case 'PageUp':              e.preventDefault(); prev(); break;
+      case 'Home':                                    show(0); break;
+      case 'End':                                     show(total - 1); break;
+      case 'f': case 'F': toggleFullscreen(); break;
+      case '?':           document.getElementById('help').dataset.open = 'true'; break;
+    }
+  });
+
+  // Click anywhere on stage edges to advance / back (but not on links/buttons)
+  document.querySelector('.stage').addEventListener('click', (e) => {
+    if (e.target.closest('a, button')) return;
+    const x = e.clientX / window.innerWidth;
+    if (x > 0.7) next();
+    else if (x < 0.3) prev();
+  });
+
+  // Hash routing
+  function fromHash() {
+    const m = location.hash.match(/^#\/(\d+)$/);
+    if (m) show(parseInt(m[1], 10) - 1);
+    else show(0);
+  }
+  window.addEventListener('hashchange', fromHash);
+
+  // Timer
+  setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const mm = String(Math.floor(s / 60)).padStart(2, '0');
+    const ss = String(s % 60).padStart(2, '0');
+    document.querySelector('.timer').textContent = mm + ':' + ss;
+  }, 1000);
+
+  // Fullscreen
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+  document.getElementById('btn-full').addEventListener('click', toggleFullscreen);
+
+  // Overview
+  function toggleOverview() {
+    const ov = document.getElementById('overview');
+    const open = ov.dataset.open === 'true';
+    ov.dataset.open = open ? 'false' : 'true';
+  }
+  window.toggleOverview = toggleOverview;
+  document.getElementById('btn-grid').addEventListener('click', toggleOverview);
+
+  // Build overview thumbnails
+  const grid = document.getElementById('overview-grid');
+  slides.forEach((s, i) => {
+    const t = document.createElement('button');
+    t.className = 'thumb';
+    t.innerHTML = `
+      <span class="thumb-num">${String(i + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}</span>
+      <span class="thumb-title">${s.dataset.title || ('Slide ' + (i + 1))}</span>
+    `;
+    t.addEventListener('click', () => { show(i); toggleOverview(); });
+    grid.appendChild(t);
+  });
+
+  // Help button
+  document.getElementById('btn-help').addEventListener('click', () => {
+    document.getElementById('help').dataset.open = 'true';
+  });
+
+  // Build decorative heatmaps for slides 11 & 12 (CSS-grid colored cells)
+  function buildPearson() {
+    // 9x9 matrix mimicking the original (red diagonal, hot patches on
+    // budget/revenue/profit/vote_count, cool elsewhere)
+    const labels = ['budget','revenue','profit','roi','runtime','vote_avg','vote_count','popularity','release_year'];
+    const M = [
+      [1.00,0.73,0.58,-0.02,0.20,0.10,0.55,0.40,0.05],
+      [0.73,1.00,0.98,-0.01,0.19,0.08,0.77,0.45,0.04],
+      [0.58,0.98,1.00,-0.01,0.18,0.07,0.70,0.40,0.04],
+      [-0.02,-0.01,-0.01,1.00,-0.01,0.05,-0.01,0.03,0.01],
+      [0.20,0.19,0.18,-0.01,1.00,0.20,0.20,0.10,-0.05],
+      [0.10,0.08,0.07,0.05,0.20,1.00,0.18,0.15,-0.10],
+      [0.55,0.77,0.70,-0.01,0.20,0.18,1.00,0.55,0.05],
+      [0.40,0.45,0.40,0.03,0.10,0.15,0.55,1.00,0.10],
+      [0.05,0.04,0.04,0.01,-0.05,-0.10,0.05,0.10,1.00]
+    ];
+    const host = document.getElementById('pearson-heatmap');
+    host.style.display = 'grid';
+    host.style.gridTemplateColumns = '80px repeat(9, 1fr)';
+    host.style.gap = '2px';
+    host.style.fontFamily = "'JetBrains Mono', monospace";
+    host.style.fontSize = '9.5px';
+    host.style.color = 'var(--text-mute)';
+    host.innerHTML = '';
+    // header row
+    host.appendChild(blank());
+    labels.forEach(l => host.appendChild(label(l, 'top')));
+    M.forEach((row, i) => {
+      host.appendChild(label(labels[i], 'side'));
+      row.forEach(v => host.appendChild(cell(v)));
+    });
+    function blank() { const d = document.createElement('div'); return d; }
+    function label(text, side) {
+      const d = document.createElement('div');
+      d.textContent = text;
+      d.style.fontSize = '9px';
+      d.style.color = 'var(--text-mute)';
+      d.style.padding = '2px';
+      if (side === 'top') { d.style.transform = 'rotate(-35deg)'; d.style.transformOrigin = 'left bottom'; d.style.whiteSpace = 'nowrap'; }
+      else { d.style.textAlign = 'right'; d.style.paddingRight = '6px'; }
+      return d;
+    }
+    function cell(v) {
+      const d = document.createElement('div');
+      d.style.aspectRatio = '1 / 1';
+      d.style.borderRadius = '2px';
+      // red for positive, blue for negative
+      if (v >= 0) {
+        const a = Math.min(1, v);
+        d.style.background = `rgba(220, 38, 38, ${0.15 + a * 0.7})`;
+      } else {
+        const a = Math.min(1, -v);
+        d.style.background = `rgba(29, 78, 216, ${0.15 + a * 0.7})`;
+      }
+      return d;
+    }
+  }
+
+  function buildCramers() {
+    const labels = ['primary_genre','status','original_language','release_decade'];
+    const M = [
+      [1.00,0.05,0.10,0.10],
+      [0.05,1.00,0.04,0.04],
+      [0.10,0.04,1.00,0.09],
+      [0.10,0.04,0.09,1.00]
+    ];
+    const host = document.getElementById('cramers-heatmap');
+    if (!host) return;
+    host.innerHTML = '';
+    // header
+    host.appendChild(blank());
+    labels.forEach(l => host.appendChild(label(l)));
+    M.forEach((row, i) => {
+      host.appendChild(label(labels[i], true));
+      row.forEach(v => host.appendChild(cell(v)));
+    });
+    function blank() { return document.createElement('div'); }
+    function label(text, side=false) {
+      const d = document.createElement('div');
+      d.textContent = text.replace(/_/g, ' ');
+      d.style.fontSize = '9.5px';
+      d.style.padding = '2px 4px';
+      if (!side) d.style.textAlign = 'center';
+      else d.style.textAlign = 'right';
+      return d;
+    }
+    function cell(v) {
+      const d = document.createElement('div');
+      d.style.aspectRatio = '1 / 1';
+      d.style.borderRadius = '4px';
+      d.style.background = `rgba(29, 78, 216, ${0.10 + v * 0.85})`;
+      return d;
+    }
+  }
+
+  buildPearson();
+  buildCramers();
+
+  // Initial route
+  fromHash();
+})();
+</script>
+</body>
+</html>
